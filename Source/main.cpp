@@ -24,6 +24,14 @@
 #include <gperftools/heap-profiler.h>
 #endif
 
+#ifdef __PSP__
+#include <string>
+#include <string_view>
+
+#include "utils/file_util.h"
+#include "utils/paths.h"
+#endif
+
 #include "diablo.h"
 
 #if !defined(__APPLE__)
@@ -35,6 +43,23 @@ extern "C" const char *__asan_default_options() // NOLINT(bugprone-reserved-iden
 
 extern "C" int main(int argc, char **argv)
 {
+#ifdef __PSP__
+	// SDL_GetPrefPath returns an unwritable umd0:/ path on PSP. Anchor
+	// config/saves to the EBOOT's directory instead, falling back to the
+	// memory stick when launched from read-only media (umd0:/disc0:).
+	std::string pspWriteDir = "ms0:/PSP/GAME/devilutionx/";
+	if (argc >= 1 && argv[0] != nullptr) {
+		const std::string_view exePath = argv[0];
+		const size_t lastSlash = exePath.find_last_of('/');
+		if (lastSlash != std::string_view::npos
+		    && !exePath.starts_with("umd0:") && !exePath.starts_with("disc0:")) {
+			pspWriteDir = std::string(exePath.substr(0, lastSlash + 1));
+		}
+	}
+	devilution::RecursivelyCreateDir(pspWriteDir.c_str());
+	devilution::paths::SetPrefPath(pspWriteDir);
+	devilution::paths::SetConfigPath(pspWriteDir);
+#endif
 #ifdef __SWITCH__
 	switch_romfs_init();
 	switch_enable_network();
