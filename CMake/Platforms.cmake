@@ -60,6 +60,10 @@ if(PS4)
   include(platforms/ps4)
 endif()
 
+if(PSP)
+  include(platforms/psp)
+endif()
+
 if(ANDROID)
   if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Android")
     # Natively compiling on Android, e.g. Termux.
