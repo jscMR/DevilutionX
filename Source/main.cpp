@@ -25,6 +25,7 @@
 #endif
 
 #ifdef __PSP__
+#include <cstdio>
 #include <string>
 #include <string_view>
 
@@ -59,6 +60,9 @@ extern "C" int main(int argc, char **argv)
 	devilution::RecursivelyCreateDir(pspWriteDir.c_str());
 	devilution::paths::SetPrefPath(pspWriteDir);
 	devilution::paths::SetConfigPath(pspWriteDir);
+	freopen((pspWriteDir + "psp_log.txt").c_str(), "w", stderr);
+	setvbuf(stderr, nullptr, _IONBF, 0);
+	SDL_LogSetAllPriority(SDL_LOG_PRIORITY_VERBOSE);
 #endif
 #ifdef __SWITCH__
 	switch_romfs_init();
