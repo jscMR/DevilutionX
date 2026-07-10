@@ -26,10 +26,14 @@
 
 #ifdef __PSP__
 #include <cstdio>
+#include <cstdlib>
+#include <malloc.h>
+#include <new>
 #include <string>
 #include <string_view>
 
 #include <psppower.h>
+#include <pspsysmem.h>
 
 #include "utils/file_util.h"
 #include "utils/paths.h"
@@ -67,6 +71,14 @@ extern "C" int main(int argc, char **argv)
 	freopen((pspWriteDir + "psp_log.txt").c_str(), "w", stderr);
 	setvbuf(stderr, nullptr, _IONBF, 0);
 	SDL_LogSetAllPriority(SDL_LOG_PRIORITY_VERBOSE);
+	// An allocation failure otherwise powers the console off without a trace.
+	std::set_new_handler([]() {
+		const struct mallinfo mi = mallinfo();
+		std::fprintf(stderr, "OOM: heap arena=%d used=%d free=%d kernel free=%d largest=%d\n",
+		    mi.arena, mi.uordblks, mi.fordblks,
+		    sceKernelTotalFreeMemSize(), sceKernelMaxFreeMemSize());
+		std::abort();
+	});
 #endif
 #ifdef __SWITCH__
 	switch_romfs_init();
