@@ -22,8 +22,12 @@ set(DEFAULT_WIDTH 640)
 set(DEFAULT_HEIGHT 480)
 set(DEVILUTIONX_MAX_TEXTURE_SIZE 512)
 
-# Memory-constrained settings (see rg99.cmake for the 32 MiB baseline;
-# PSP has more RAM so these are relaxed).
-set(STREAM_ALL_AUDIO_MIN_FILE_SIZE 65536)
+# The stock SDL2 PSP backend creates every internal thread (audio included)
+# with a fixed 32 KiB stack (src/thread/psp/SDL_systhread.c) that the audio
+# decoder overflows inside the audio callback, hard-crashing the console.
+# Build against the SDL2 from Packaging/psp/Dockerfile (128 KiB stacks).
+# Keep music decoding out of the MPQ-streaming path as well: with the audio
+# fully in memory the callback does less work per tick.
+set(DISABLE_STREAMING_MUSIC ON)
 set(DEFAULT_AUDIO_BUFFER_SIZE 1024)
 set(DEFAULT_AUDIO_RESAMPLING_QUALITY 2)
