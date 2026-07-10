@@ -26,6 +26,11 @@ set(DEVILUTIONX_MAX_TEXTURE_SIZE 512)
 # SDL2 PSP renderer, forcing a full-frame CPU conversion on every present.
 set(DEVILUTIONX_DISPLAY_TEXTURE_FORMAT SDL_PIXELFORMAT_BGR565)
 
+# Per-pixel lighting rasterizes a viewport-sized lightmap in software every
+# frame and doubles the per-pixel lookups in the world blit; far too slow on
+# the 333 MHz CPU (same default as n3ds/dos).
+set(DEFAULT_PER_PIXEL_LIGHTING false)
+
 # The stock SDL2 PSP backend creates every internal thread (audio included)
 # with a fixed 32 KiB stack (src/thread/psp/SDL_systhread.c) that the audio
 # decoder overflows inside the audio callback, hard-crashing the console.
