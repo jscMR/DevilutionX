@@ -13,13 +13,14 @@ set(DEVILUTIONX_GAMEPAD_TYPE PlayStation)
 set(DEVILUTIONX_DISABLE_STRIP ON)
 set(DISABLE_LTO ON)
 
-# Native screen resolution. Rendering at 640x480 and downscaling (the
-# rg99.cmake approach) is NOT possible here: the PSP GU limits textures
-# to 512x512, so the SDL2 renderer cannot create the 640-wide logical
-# framebuffer. UI screens assume a 640x480 canvas (UIRectangle in
-# Source/utils/display.cpp) and are cropped at this size for now.
-set(DEFAULT_WIDTH 480)
-set(DEFAULT_HEIGHT 272)
+# Render at 640x480 (the minimum the UI screens are designed for) and let
+# the GU scale down to the 480x272 screen. The GU limits textures to
+# 512x512 and does not report it via SDL_GetRendererInfo, so the present
+# path splits the framebuffer into <=512-wide texture columns (see
+# ReinitializeTexture in Source/utils/display.cpp).
+set(DEFAULT_WIDTH 640)
+set(DEFAULT_HEIGHT 480)
+set(DEVILUTIONX_MAX_TEXTURE_SIZE 512)
 
 # Memory-constrained settings (see rg99.cmake for the 32 MiB baseline;
 # PSP has more RAM so these are relaxed).

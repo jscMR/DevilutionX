@@ -45,6 +45,7 @@ int refreshDelay;
 SDL_Renderer *renderer;
 #ifndef USE_SDL1
 SDLTextureUniquePtr texture;
+std::vector<TextureColumn> textureColumns;
 #endif
 
 /** Currently active palette */
@@ -259,8 +260,18 @@ void RenderPresent()
 #else
 		if (SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) <= -1) ErrSdl();
 		if (SDL_RenderClear(renderer) <= -1) ErrSdl();
-		if (SDL_UpdateTexture(texture.get(), nullptr, surface->pixels, surface->pitch) <= -1) ErrSdl();
-		if (SDL_RenderCopy(renderer, texture.get(), nullptr, nullptr) <= -1) ErrSdl();
+		if (texture) {
+			if (SDL_UpdateTexture(texture.get(), nullptr, surface->pixels, surface->pitch) <= -1) ErrSdl();
+			if (SDL_RenderCopy(renderer, texture.get(), nullptr, nullptr) <= -1) ErrSdl();
+		} else {
+			const int bytesPerPixel = surface->format->BytesPerPixel;
+			for (const TextureColumn &column : textureColumns) {
+				const auto *pixels = static_cast<const Uint8 *>(surface->pixels) + static_cast<size_t>(column.x) * bytesPerPixel;
+				if (SDL_UpdateTexture(column.texture.get(), nullptr, pixels, surface->pitch) <= -1) ErrSdl();
+				SDL_Rect dstRect { column.x, 0, column.width, gnScreenHeight };
+				if (SDL_RenderCopy(renderer, column.texture.get(), nullptr, &dstRect) <= -1) ErrSdl();
+			}
+		}
 #endif
 
 		if (ControlMode == ControlTypes::VirtualGamepad) {

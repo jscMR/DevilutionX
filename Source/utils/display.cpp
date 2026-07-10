@@ -691,6 +691,7 @@ void ReinitializeTexture()
 {
 	if (texture)
 		texture.reset();
+	textureColumns.clear();
 
 	if (renderer == nullptr)
 		return;
@@ -707,7 +708,30 @@ void ReinitializeTexture()
 #else
 	auto quality = StrCat(static_cast<int>(*GetOptions().Graphics.scaleQuality));
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, quality.c_str());
-	texture = SDLWrap::CreateTexture(renderer, DEVILUTIONX_DISPLAY_TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, gnScreenWidth, gnScreenHeight);
+
+	// Determine the maximum texture width the renderer can create.
+	// `DEVILUTIONX_MAX_TEXTURE_SIZE` is a compile-time override for
+	// backends that do not report it (the PSP GU is limited to 512x512
+	// and does not populate SDL_GetRendererInfo).
+	int maxWidth = 0;
+#ifdef DEVILUTIONX_MAX_TEXTURE_SIZE
+	maxWidth = DEVILUTIONX_MAX_TEXTURE_SIZE;
+#else
+	SDL_RendererInfo rendererInfo;
+	if (SDL_GetRendererInfo(renderer, &rendererInfo) == 0 && rendererInfo.max_texture_width > 0)
+		maxWidth = rendererInfo.max_texture_width;
+#endif
+
+	if (maxWidth > 0 && gnScreenWidth > maxWidth) {
+		for (int x = 0; x < gnScreenWidth; x += maxWidth) {
+			const int width = std::min(maxWidth, gnScreenWidth - x);
+			textureColumns.push_back(TextureColumn {
+			    SDLWrap::CreateTexture(renderer, DEVILUTIONX_DISPLAY_TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, width, gnScreenHeight),
+			    x, width });
+		}
+	} else {
+		texture = SDLWrap::CreateTexture(renderer, DEVILUTIONX_DISPLAY_TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, gnScreenWidth, gnScreenHeight);
+	}
 #endif
 }
 
@@ -791,7 +815,8 @@ void ReinitializeRenderer()
 		if (RendererTextureSurface == nullptr) ErrSdl();
 #else
 		Uint32 format;
-		if (SDL_QueryTexture(texture.get(), &format, nullptr, nullptr, nullptr) < 0) ErrSdl();
+		SDL_Texture *primaryTexture = texture ? texture.get() : textureColumns.front().texture.get();
+		if (SDL_QueryTexture(primaryTexture, &format, nullptr, nullptr, nullptr) < 0) ErrSdl();
 		RendererTextureSurface = SDLWrap::CreateRGBSurfaceWithFormat(0, gnScreenWidth, gnScreenHeight, SDL_BITSPERPIXEL(format), format);
 #endif
 	} else {

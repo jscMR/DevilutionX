@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <type_traits>
+#include <vector>
 
 #ifdef USE_SDL3
 #include <SDL3/SDL_rect.h>
@@ -30,6 +31,18 @@ extern SDL_Window *ghMainWnd;
 extern SDL_Renderer *renderer;
 #ifndef USE_SDL1
 extern SDLTextureUniquePtr texture;
+
+/** @brief One column of the output texture.
+ *
+ * Used instead of `texture` when the renderer cannot fit the render size in
+ * a single texture (e.g. the PSP GU is limited to 512x512 textures).
+ */
+struct TextureColumn {
+	SDLTextureUniquePtr texture;
+	int x;
+	int width;
+};
+extern std::vector<TextureColumn> textureColumns;
 #endif
 
 extern SDLPaletteUniquePtr Palette;
