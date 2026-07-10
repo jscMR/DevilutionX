@@ -35,8 +35,8 @@ set(DEFAULT_PER_PIXEL_LIGHTING false)
 # with a fixed 32 KiB stack (src/thread/psp/SDL_systhread.c) that the audio
 # decoder overflows inside the audio callback, hard-crashing the console.
 # Build against the SDL2 from Packaging/psp/Dockerfile (128 KiB stacks).
-# Keep music decoding out of the MPQ-streaming path as well: with the audio
-# fully in memory the callback does less work per tick.
-set(DISABLE_STREAMING_MUSIC ON)
+# Music must stay streamed: loading a decompressed full-game track needs a
+# 12-24 MiB contiguous block that the fragmented heap cannot provide when
+# re-entering a level (out-of-memory power-off on returning to town).
 set(DEFAULT_AUDIO_BUFFER_SIZE 1024)
 set(DEFAULT_AUDIO_RESAMPLING_QUALITY 2)
