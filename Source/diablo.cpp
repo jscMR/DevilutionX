@@ -2175,11 +2175,20 @@ void InitPadmapActions()
 		    []() { return CanPlayerTakeAction() && !InGameMenu(); },
 		    i + 1);
 	}
+	// On the PSP the confirm button is Cross (A) and the cancel button is
+	// Circle (B), the opposite of the Nintendo-style defaults below.
+#ifdef __PSP__
+	constexpr ControllerButton PrimaryActionButton = ControllerButton_BUTTON_A;
+	constexpr ControllerButton CancelActionButton = ControllerButton_BUTTON_B;
+#else
+	constexpr ControllerButton PrimaryActionButton = ControllerButton_BUTTON_B;
+	constexpr ControllerButton CancelActionButton = ControllerButton_BUTTON_A;
+#endif
 	options.Padmapper.AddAction(
 	    "PrimaryAction",
 	    N_("Primary action"),
 	    N_("Attack monsters, talk to towners, lift and place inventory items."),
-	    ControllerButton_BUTTON_B,
+	    PrimaryActionButton,
 	    [] {
 		    ControllerActionHeld = GameActionType_PRIMARY_ACTION;
 		    LastPlayerAction = PlayerActionType::None;
@@ -2224,7 +2233,7 @@ void InitPadmapActions()
 	    "CancelAction",
 	    N_("Cancel action"),
 	    N_("Close menus."),
-	    ControllerButton_BUTTON_A,
+	    CancelActionButton,
 	    [] {
 		    if (DoomFlag) {
 			    doom_close();
@@ -2344,7 +2353,7 @@ void InitPadmapActions()
 	    "DisplaySpells",
 	    N_("Speedbook"),
 	    N_("Open Speedbook."),
-	    ControllerButton_BUTTON_A,
+	    CancelActionButton,
 	    [] {
 		    ProcessGameAction(GameAction { GameActionType_TOGGLE_QUICK_SPELL_MENU });
 	    },
