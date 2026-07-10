@@ -892,6 +892,10 @@ if(IOS)
   list(APPEND libdevilutionx_SRCS platform/ios/ios_paths.m)
 endif()
 
+if(PSP)
+  list(APPEND libdevilutionx_SRCS platform/psp/gu_present.cpp)
+endif()
+
 if(NOT DISABLE_DEMOMODE)
   list(APPEND libdevilutionx_SRCS engine/demomode.cpp)
 endif()

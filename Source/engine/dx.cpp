@@ -6,6 +6,10 @@
 #include "engine/dx.h"
 
 #include <cstdint>
+#ifdef __PSP__
+#include <cstring>
+#include <memory>
+#endif
 
 #ifdef USE_SDL3
 #include <SDL3/SDL_rect.h>
@@ -39,6 +43,10 @@
 #include <3ds.h>
 #endif
 
+#ifdef __PSP__
+#include "platform/psp/gu_present.h"
+#endif
+
 namespace devilution {
 
 int refreshDelay;
@@ -58,6 +66,9 @@ SDLSurfaceUniquePtr RendererTextureSurface;
 SDL_Surface *PalSurface;
 namespace {
 SDLSurfaceUniquePtr PinnedPalSurface;
+#ifdef __PSP__
+std::unique_ptr<uint8_t[]> PspBackBufferPixels;
+#endif
 } // namespace
 
 /** Whether we render directly to the screen surface, i.e. `PalSurface == GetOutputSurface()` */
@@ -77,6 +88,10 @@ bool CanRenderDirectlyToOutputSurface()
 	    && outputSurface->format->BitsPerPixel == 8);
 #endif
 #else // !USE_SDL1
+#ifdef __PSP__
+	// The GU present path samples `PalSurface` directly as a T8 texture.
+	return false;
+#endif
 	if (renderer != nullptr) return false;
 	SDL_Surface *outputSurface = GetOutputSurface();
 	// Assumes double-buffering is available.
@@ -149,12 +164,32 @@ void CreateBackBuffer()
 		PalSurface = GetOutputSurface();
 		RenderDirectlyToOutputSurface = true;
 	} else {
+#ifdef __PSP__
+		// The GE truncates texture base addresses to 16 bytes and SDL only
+		// aligns surface pixels to 4, which would shift the frame sideways
+		// when the GU present path samples `PalSurface` directly.
+		const int alignedPitch = (gnScreenWidth + 15) & ~15;
+		PspBackBufferPixels = std::make_unique<uint8_t[]>(
+		    static_cast<size_t>(alignedPitch) * gnScreenHeight + 63);
+		auto *alignedPixels = reinterpret_cast<uint8_t *>(
+		    (reinterpret_cast<uintptr_t>(PspBackBufferPixels.get()) + 63)
+		    & ~static_cast<uintptr_t>(63));
+		std::memset(alignedPixels, 0, static_cast<size_t>(alignedPitch) * gnScreenHeight);
+		PinnedPalSurface = SDLWrap::CreateRGBSurfaceWithFormatFrom(
+		    alignedPixels,
+		    /*width=*/gnScreenWidth,
+		    /*height=*/gnScreenHeight,
+		    /*depth=*/8,
+		    alignedPitch,
+		    SDL_PIXELFORMAT_INDEX8);
+#else
 		PinnedPalSurface = SDLWrap::CreateRGBSurfaceWithFormat(
 		    /*flags=*/0,
 		    /*width=*/gnScreenWidth,
 		    /*height=*/gnScreenHeight,
 		    /*depth=*/8,
 		    SDL_PIXELFORMAT_INDEX8);
+#endif
 		PalSurface = PinnedPalSurface.get();
 	}
 
@@ -173,6 +208,11 @@ void CreateBackBuffer()
 
 void BltFast(SDL_Rect *srcRect, SDL_Rect *dstRect)
 {
+#ifdef __PSP__
+	// `GetOutputSurface()` is `PalSurface` itself; the GU present path
+	// reads it directly, so there is nothing to blit.
+	return;
+#endif
 	if (RenderDirectlyToOutputSurface)
 		return;
 	Blit(PalSurface, srcRect, dstRect);
@@ -293,7 +333,11 @@ void RenderPresent()
 			RenderVirtualGamepad(surface);
 		}
 
-#ifdef USE_SDL3
+#ifdef __PSP__
+		psp_gu::Present(static_cast<const uint8_t *>(surface->pixels), surface->pitch,
+		    surface->w, surface->h,
+		    *GetOptions().Graphics.frameRateControl == FrameRateControl::VerticalSync);
+#elif defined(USE_SDL3)
 		if (!SDL_UpdateWindowSurface(ghMainWnd)) ErrSdl();
 #else
 		if (SDL_UpdateWindowSurface(ghMainWnd) <= -1) ErrSdl();

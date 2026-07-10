@@ -31,6 +31,10 @@
 #include "utils/sdl_compat.h"
 #include "utils/str_cat.hpp"
 
+#ifdef __PSP__
+#include "platform/psp/gu_present.h"
+#endif
+
 namespace devilution {
 
 std::array<SDL_Color, 256> logical_palette;
@@ -165,6 +169,9 @@ void SystemPaletteUpdated(int first, int ncolor)
 	if (!SDLC_SetSurfaceAndPaletteColors(PalSurface, Palette.get(), system_palette.data() + first, first, ncolor)) {
 		ErrSdl();
 	}
+#ifdef __PSP__
+	psp_gu::UpdatePalette(system_palette.data());
+#endif
 }
 
 void palette_init()

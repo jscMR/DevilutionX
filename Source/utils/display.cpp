@@ -54,6 +54,10 @@
 #include "utils/sdl_wrap.h"
 #include "utils/str_cat.hpp"
 
+#ifdef __PSP__
+#include "platform/psp/gu_present.h"
+#endif
+
 #ifdef USE_SDL1
 #ifndef SDL1_VIDEO_MODE_BPP
 #define SDL1_VIDEO_MODE_BPP 0
@@ -572,6 +576,13 @@ bool SpawnWindow(const char *lpWindowName)
 	}
 	RegisterCustomEvents();
 
+#ifdef __PSP__
+	// SDL starts text input by default, which on the PSP pops up the modal
+	// system on-screen keyboard over our GU output. Text input is started
+	// per text field as needed.
+	SDL_StopTextInput();
+#endif
+
 #ifndef USE_SDL1
 	if (GetOptions().Controller.szMapping[0] != '\0') {
 #ifdef USE_SDL3
@@ -764,6 +775,12 @@ void ReinitializeRenderer()
 	if (ghMainWnd == nullptr)
 		return;
 
+#ifdef __PSP__
+	// Present through the GU directly (T8 texture + CLUT): no SDL renderer.
+	psp_gu::Init();
+	return;
+#endif
+
 #ifdef USE_SDL1
 	const SDL_Surface *surface = SDL_GetVideoSurface();
 	if (surface == nullptr) {
@@ -935,6 +952,10 @@ SDL_Surface *GetOutputSurface()
 	if (ret == nullptr)
 		ErrSdl();
 	return ret;
+#elif defined(__PSP__)
+	// The GU present path draws `PalSurface` directly; SDL_GetWindowSurface
+	// must never be called or the SDL video driver takes over the display.
+	return PalSurface;
 #else
 	if (renderer != nullptr)
 		return RendererTextureSurface.get();
