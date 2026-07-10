@@ -22,6 +22,10 @@ set(DEFAULT_WIDTH 640)
 set(DEFAULT_HEIGHT 480)
 set(DEVILUTIONX_MAX_TEXTURE_SIZE 512)
 
+# BGR565 is a native GU format; the default RGB888 is not supported by the
+# SDL2 PSP renderer, forcing a full-frame CPU conversion on every present.
+set(DEVILUTIONX_DISPLAY_TEXTURE_FORMAT SDL_PIXELFORMAT_BGR565)
+
 # The stock SDL2 PSP backend creates every internal thread (audio included)
 # with a fixed 32 KiB stack (src/thread/psp/SDL_systhread.c) that the audio
 # decoder overflows inside the audio callback, hard-crashing the console.
