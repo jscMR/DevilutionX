@@ -37,6 +37,7 @@
 #include "utils/log.hpp"
 #include "utils/sdl_compat.h"
 #include "utils/sdl_wrap.h"
+#include "utils/ui_fwd.h"
 
 namespace devilution {
 namespace {
@@ -355,6 +356,19 @@ bool SVidPlayBegin(const char *filename, int flags)
 		return false;
 	}
 
+#ifdef DEVILUTIONX_MAX_TEXTURE_SIZE
+	// The render backend cannot create a texture larger than this (the PSP GU
+	// is limited to 512x512), so skip videos that would exceed it.
+	{
+		uint32_t width, height;
+		Smacker_GetFrameSize(SVidHandle, width, height);
+		if (width > DEVILUTIONX_MAX_TEXTURE_SIZE || height > DEVILUTIONX_MAX_TEXTURE_SIZE) {
+			Smacker_Close(SVidHandle);
+			return false;
+		}
+	}
+#endif
+
 #ifndef NOSOUND
 	const bool enableAudio = (flags & 0x1000000) == 0;
 
@@ -530,7 +544,9 @@ void SVidPlayEnd()
 
 #ifndef USE_SDL1
 	if (renderer != nullptr) {
-		texture = SDLWrap::CreateTexture(renderer, DEVILUTIONX_DISPLAY_TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, gnScreenWidth, gnScreenHeight);
+		// Recreates the output texture, splitting it into columns if the
+		// screen size exceeds the maximum texture size (e.g. on the PSP).
+		ReinitializeTexture();
 		if (
 #ifdef USE_SDL3
 		    !SDL_SetRenderLogicalPresentation(renderer, gnScreenWidth, gnScreenHeight,
