@@ -29,6 +29,8 @@
 #include <string>
 #include <string_view>
 
+#include <psppower.h>
+
 #include "utils/file_util.h"
 #include "utils/paths.h"
 #endif
@@ -45,6 +47,8 @@ extern "C" const char *__asan_default_options() // NOLINT(bugprone-reserved-iden
 extern "C" int main(int argc, char **argv)
 {
 #ifdef __PSP__
+	// Games start at 222 MHz; run the CPU/GPU at their 333/166 MHz maximum.
+	scePowerSetClockFrequency(333, 333, 166);
 	// SDL_GetPrefPath returns an unwritable umd0:/ path on PSP. Anchor
 	// config/saves to the EBOOT's directory instead, falling back to the
 	// memory stick when launched from read-only media (umd0:/disc0:).
